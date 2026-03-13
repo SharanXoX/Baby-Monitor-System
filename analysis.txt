@@ -1,0 +1,9 @@
+Large Files:
+C:\Users\Sharan\OneDrive\Desktop\baby\BabyMonitorApp_Dataset_Only.zip
+C:\Users\Sharan\OneDrive\Desktop\baby\BabyMonitorApp_Shareable_v2.zip
+C:\Users\Sharan\OneDrive\Desktop\baby\ML\tfjs_env\Lib\site-packages\clang\native\libclang.dll
+C:\Users\Sharan\OneDrive\Desktop\baby\ML\tfjs_env\Lib\site-packages\tensorflow\python\_pywrap_tensorflow_internal.pyd
+
+Env Files:
+C:\Users\Sharan\OneDrive\Desktop\baby\Baby_Monitor_App\.env
+C:\Users\Sharan\OneDrive\Desktop\baby\Baby_Monitor_App\.env.example

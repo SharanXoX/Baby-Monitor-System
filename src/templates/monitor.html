@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BabyMonitor AI - Parent Monitor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>Parent Unit <span style="color: var(--primary)">Monitor</span></h2>
+            <a href="/dashboard" class="btn-secondary" style="text-decoration: none;">Back to Menu</a>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Video Feed Section -->
+            <div class="video-container" style="position: relative;">
+                <!-- Image element refreshed by WebSocket -->
+                <img id="remoteVideo" src="" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 1rem;">
+                
+                <div id="waitingText" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 1.2rem; background: rgba(0,0,0,0.7); padding: 1rem; border-radius: 0.5rem;">
+                    Waiting for stream...
+                </div>
+
+                <div style="position: absolute; top: 1rem; left: 1rem; background: rgba(0,0,0,0.5); padding: 0.5rem 1rem; border-radius: 2rem; border: 1px solid rgba(255,255,255,0.2);">
+                    <span id="connection-status" style="color: #64748b; font-weight: bold;">● CONNECTING...</span>
+                </div>
+            </div>
+
+            <!-- Parent Controls -->
+            <div class="controls-panel">
+                <div class="panel-header">System Status (Remote)</div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="system-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="system-status">System Waiting...</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="stream-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="stream-status">Stream Inactive</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="motion-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="motion-status">No Motion</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="audio-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="audio-status">Audio Levels Normal</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="vision-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="vision-status">Vision AI Loading...</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div id="baby-status-dot" class="status-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="baby-status-text">Baby: —</span>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1);">
+
+                <div class="control-group">
+                    <h3>Tips</h3>
+                    <p style="color: #94a3b8; font-size: 0.9rem;">
+                        Ensure the Baby Unit is running in the other room. <br>
+                        This page updates automatically.
+                    </p>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1);">
+
+                <!-- History Section -->
+                <div class="control-group">
+                    <h3>Recent Alerts</h3>
+                    <ul id="alert-list" style="list-style: none; padding: 0; max-height: 200px; overflow-y: auto;">
+                        <li style="color: #64748b; font-size: 0.9rem;">Loading history...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/monitor.js?v=12" defer></script>
+</body>
+</html>

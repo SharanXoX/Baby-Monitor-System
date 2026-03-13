@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BabyMonitor AI - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+</head>
+
+<body>
+    <div class="container">
+        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>Baby Unit <span style="color: var(--primary)">Camera</span></h2>
+            <a href="/dashboard" class="btn-secondary" style="text-decoration: none;">Back to Menu</a>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Video Feed Section -->
+            <div class="video-container">
+                <!-- Video Wrapper for Overlay Positioning -->
+                <div class="video-wrapper" style="position: relative; display: inline-block; width: 100%;">
+                    <!-- Direct Video Element -->
+                    <video id="webcam" autoplay playsinline muted class="video-feed"></video>
+                    <!-- Overlay Canvas for Face Detection -->
+                    <canvas id="overlayCanvas" style="position: absolute; top: 0; left: 0; pointer-events: none; z-index: 10;"></canvas>
+                </div>
+                <div
+                    style="position: absolute; top: 1rem; left: 1rem; background: rgba(0,0,0,0.5); padding: 0.5rem 1rem; border-radius: 2rem; border: 1px solid rgba(255,255,255,0.2);">
+                    <span id="live-indicator" style="color: #64748b; font-weight: bold;">● OFFLINE</span>
+                </div>
+                <!-- Hidden Canvas for Processing and Streaming -->
+                <canvas id="motion-canvas" style="display: none;"></canvas>
+            </div>
+
+            <!-- Controls Section -->
+            <div class="controls-panel">
+                <div class="panel-header">System Status</div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="system-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="system-status">System Waiting...</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="stream-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="stream-status">Stream Inactive</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="motion-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="motion-status">No Motion</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="audio-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="audio-status">Audio Levels Normal</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="vision-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="vision-status">Vision AI Loading...</span>
+                </div>
+
+                <div class="status-indicator">
+                    <div class="status-dot" id="baby-dot" style="background-color: #64748b; box-shadow: none;"></div>
+                    <span id="baby-status">Baby: —</span>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1);">
+
+                <!-- Controls -->
+                <div class="control-group">
+                    <h3>Monitor Controls</h3>
+                    <p style="color: #64748b; font-size: 0.8rem; margin-bottom: 0.5rem;">Camera and stream start automatically. Allow when the browser asks.</p>
+                    <button id="start-cam" class="btn-primary">Start Camera & Stream</button>
+                    <button id="enable-audio" class="btn-secondary" style="margin-top: 0.5rem;">Enable Audio Mic</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>Test baby recognition</h3>
+                    <p style="color: #94a3b8; font-size: 0.9rem;">Upload a photo to test your ML model (baby vs not baby).</p>
+                    <input type="file" id="baby-test-upload" accept="image/*" style="color: #94a3b8; font-size: 0.9rem; margin-top: 0.5rem;">
+                    <div id="baby-test-result" style="margin-top: 0.5rem; font-size: 0.95rem; min-height: 1.5rem;"></div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Simulation</h3>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <input type="file" id="sim-upload" accept="video/*" style="color: #94a3b8; font-size: 0.9rem;">
+                        <small style="color: #64748b;">Upload a video to test motion detection without a webcam.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/camera.js?v=14"></script>
+</body>
+
+</html>

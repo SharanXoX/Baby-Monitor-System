@@ -1,0 +1,24 @@
+Final Validation Accuracy: 77.37%
+Final Precision: 83.56%
+Final Recall: 72.73%
+Final AUC: 0.8748
+Final F1-Score: 77.77%
+
+Confusion Matrix:
+[[361  72]
+ [130 387]]
+
+Classification Report:
+              precision    recall  f1-score   support
+
+        baby       0.74      0.83      0.78       433
+    not_baby       0.84      0.75      0.79       517
+
+    accuracy                           0.79       950
+   macro avg       0.79      0.79      0.79       950
+weighted avg       0.79      0.79      0.79       950
+
+
+Per-Class Recall:
+   - baby: 83.37%
+   - not_baby: 74.85%

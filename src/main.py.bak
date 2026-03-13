@@ -1,0 +1,205 @@
+
+from fastapi import FastAPI, Request, Form, Depends, HTTPException, UploadFile, File, Response, WebSocket, WebSocketDisconnect, Body
+from typing import List
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+import uvicorn
+import database
+import alerts
+import ml_inference
+import json
+import base64
+
+app = FastAPI()
+
+# Initialize DB
+database.init_db()
+
+# Initialize ML Model
+ml_inference.init_model("ML/models/model.h5")
+
+# Mount static files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+# Templates
+templates = Jinja2Templates(directory="templates")
+
+# Dependency for Mock Authentication
+def check_auth(request: Request):
+    token = request.cookies.get("auth_token")
+    if token != "secret_parent_token":
+        return False
+    return True
+
+# --- WebSocket Manager for Video Streaming ---
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: str):
+        # Broadcast the frame (base64 string) to all connected monitors
+        for connection in self.active_connections:
+            try:
+                await connection.send_text(message)
+            except Exception:
+                pass
+    
+    async def broadcast_to_parents(self, message: dict):
+        # Strict typed broadcast
+        import json
+        await self.broadcast(json.dumps(message))
+
+manager = ConnectionManager()
+
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    if check_auth(request):
+        return RedirectResponse(url="/dashboard")
+    return templates.TemplateResponse("login.html", {"request": request})
+
+@app.post("/login")
+async def login(response: Response, username: str = Form(...), password: str = Form(...)):
+    # Authenticate against Database
+    if database.verify_user(username, password):
+        resp = RedirectResponse(url="/dashboard", status_code=303)
+        # In a real app, use a secure, signed JWT token here
+        resp.set_cookie(key="auth_token", value="secret_parent_token", httponly=True)
+        return resp
+    else:
+        return RedirectResponse(url="/?error=Invalid Credentials", status_code=303)
+
+@app.get("/logout")
+async def logout():
+    response = RedirectResponse(url="/")
+    response.delete_cookie("auth_token", path="/")
+    return response
+
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    """
+    Main Menu to choose functionality
+    """
+    if not check_auth(request):
+        return RedirectResponse(url="/")
+    return templates.TemplateResponse("menu.html", {"request": request})
+
+@app.get("/camera", response_class=HTMLResponse)
+async def camera_page(request: Request):
+    """
+    The Baby Unit Interface
+    """
+    if not check_auth(request):
+        return RedirectResponse(url="/")
+    return templates.TemplateResponse("camera.html", {"request": request})
+
+@app.get("/monitor", response_class=HTMLResponse)
+async def monitor_page(request: Request):
+    """
+    The Parent Monitor Interface
+    """
+    if not check_auth(request):
+        return RedirectResponse(url="/")
+    return templates.TemplateResponse("monitor.html", {"request": request})
+
+# --- WebSocket Endpoints ---
+
+@app.websocket("/ws/camera")
+async def websocket_camera_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+
+    try:
+        while True:
+            # Receive raw text message (JSON)
+            msg_text = await websocket.receive_text()
+            
+            # Broadcast immediately so Parent Unit sees video (Low Latency)
+            await manager.broadcast(msg_text)
+            
+            # --- Backend Inference ---
+            try:
+                msg_data = json.loads(msg_text)
+                if msg_data.get("type") == "VIDEO_FRAME":
+                    # Extract base64
+                    b64_str = msg_data.get("data")
+                    if b64_str:
+                        # Decode
+                        image_bytes = base64.b64decode(b64_str)
+                        
+                        # Run Inference
+                        result = ml_inference.predict_baby(image_bytes)
+                        
+                        # Send result back if valid
+                        if result and result.get("babyStatus") != "MODEL_LOADING":
+                            # Broadcast to all (Monitor + Camera need to know)
+                            await manager.broadcast_to_parents(result)
+                            
+            except Exception as e:
+                # Non-blocking error logging
+                print(f"Backend Inference Error: {e}")
+                pass
+
+    except:
+        manager.disconnect(websocket)
+
+@app.websocket("/ws/monitor")
+async def websocket_monitor_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+@app.post("/api/alert")
+async def trigger_alert(data: dict = Body(...)):
+    # Data expected: {"type": "motion" | "audio", "message": "...", "confidence": 0.85}
+    alert_type = data.get("type", "General")
+    msg = data.get("message", "Alert triggered")
+    confidence = data.get("confidence", 1.0) # Default to 100% if not provided
+    
+    print(f"Server received ALERT: {alert_type} - {msg} ({confidence})")
+    
+    # Log to DB
+    database.log_alert(alert_type, msg, confidence)
+    
+    # Send Notification
+    alerts.send_alert(msg, alert_type)
+    
+    return {"status": "success", "logged": True}
+
+@app.get("/api/history")
+async def get_history():
+    return database.get_recent_alerts(20)
+
+
+@app.post("/api/predict-baby")
+async def predict_baby(file: UploadFile = File(...)):
+    """Run baby vs not_baby on an uploaded image. Uses your ML/models/model.h5."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Upload an image file (e.g. JPEG, PNG).")
+    try:
+        contents = await file.read()
+        from baby_model import predict_image
+        result = predict_image(contents)
+        return result
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail="Baby model (model.h5) not found. Add it to ML/models/.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    # reload=False avoids PermissionError on Windows with multiprocessing
+    # host 0.0.0.0 = listen on all interfaces; open in browser via http://localhost:8080
+    print("Open in browser: http://localhost:8080")
+    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=False)

@@ -1,0 +1,4 @@
+.\BabyMonitorApp_Dataset_Only.zip 1252053081
+.\BabyMonitorApp_Shareable_v2.zip 70111313
+.\ML\tfjs_env\Lib\site-packages\clang\native\libclang.dll 83988992
+.\ML\tfjs_env\Lib\site-packages\tensorflow\python\_pywrap_tensorflow_internal.pyd 1005094400

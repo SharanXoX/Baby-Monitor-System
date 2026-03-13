@@ -1,0 +1,4 @@
+Train Acc: 0.8742
+Val Acc: 0.8806
+Val Prec: 0.9994
+Val Recall: 0.8788
